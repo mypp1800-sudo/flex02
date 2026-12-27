@@ -20,6 +20,7 @@ npm i @capacitor/core@7 @capacitor/android@7 >/dev/null
 npm i -D @capacitor/cli@7 >/dev/null
 npx cap init "Flex 02" com.example.flex02 --web-dir=www
 npx cap add android
+bash "$HERE/native/setup.sh"
 cd android && ./gradlew assembleDebug -q
 cp app/build/outputs/apk/debug/app-debug.apk /content/flex02.apk
 echo "APK ready: /content/flex02.apk"

@@ -26,6 +26,7 @@ jobs:
           npm i -D @capacitor/cli@7
           npx cap init "Flex 02" com.example.flex02 --web-dir=www
           npx cap add android
+          bash ../native/setup.sh
           cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
