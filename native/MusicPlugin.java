@@ -25,6 +25,19 @@ public class MusicPlugin extends Plugin {
         query(call);
     }
 
+    @PluginMethod
+    public void keep(PluginCall call) {
+        android.content.Intent i = new android.content.Intent(getContext(), MusicService.class);
+        try {
+            if (!call.getBoolean("on", false)) getContext().stopService(i);
+            else if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
+            else getContext().startService(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
+    }
+
     @PermissionCallback
     private void done(PluginCall call) {
         if (getPermissionState(alias()) == PermissionState.GRANTED) query(call);

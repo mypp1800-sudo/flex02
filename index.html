@@ -16,7 +16,7 @@ h1{font-size:34px;letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.02em;
 .glass{background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(30,30,30,.55) 40%,rgba(255,255,255,.07));-webkit-backdrop-filter:blur(12px) saturate(190%);backdrop-filter:url(#lq) blur(6px) saturate(190%) brightness(1.08);box-shadow:inset 0 1px 1px #ffffff55,0 8px 30px #0008;border:1px solid rgba(255,255,255,.08)}
 .mini{position:absolute;left:10px;right:10px;bottom:72px;height:62px;padding:8px;z-index:3}
 .tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;z-index:3}.tabs{left:10px!important;right:10px!important;bottom:6px!important;height:60px!important;border-radius:30px}.lens{position:absolute;inset:4px 8px;border-radius:26px;background:linear-gradient(160deg,#ffffff38,#ffffff0a 55%,#ffffff20);box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #fff3}.tabs button{position:relative;flex:1;color:#8e8e93;font-size:11px}.tabs b{display:block;font-size:20px}
-.over{position:absolute;inset:0;z-index:5}.full{position:absolute;inset:0;background:#000;overflow:hidden;display:flex;flex-direction:column;padding:8px 24px 20px}
+.over{position:absolute;inset:0;z-index:5}.full{position:absolute;inset:0;z-index:6;background:#000;overflow:hidden;display:flex;flex-direction:column;padding:8px 24px 20px}
 .amb{position:absolute;inset:0;pointer-events:none;opacity:.6}
 .ctl{display:flex;justify-content:space-around;align-items:center;margin-top:14px;font-size:30px;position:relative}
 .pill{border-radius:99px;padding:10px 18px;background:rgba(255,255,255,.12)}
@@ -77,7 +77,7 @@ const remove=async t=>{Object.assign(T[t.id],{gone:true,blob:null,pic:null,n:'',
 const play=t=>{if(!t||!(t.blob||t.path)){find();return}const a=au.current;a.src=src(t);a.play().catch(()=>setP(false));setCur(t);setPos(0);if(t.path&&!t.pic)fetch(src(t)).then(r=>r.blob()).then(cover).then(shrink).then(async pic=>{if(pic){Object.assign(t,{pic},await tones(pic));setCur({...t});T[t.id]=t}}).catch(()=>{});setHist(x=>[t.id,...x.filter(i=>i!==t.id)]);setPlays(p=>({...p,[t.id]:(p[t.id]||0)+1}));try{localStorage.setItem('f3cur',t.id)}catch{}};
 const toggle=()=>{const a=au.current;if(!a.src)play(cur);else a.paused?a.play():a.pause()};
 const step=d=>{const q=queue.length?queue:live;if(!q.length)return;let i=q.findIndex(t=>t.id===cur.id)+d;if(shuffle)i=Math.floor(Math.random()*q.length);play(q[(i+q.length)%q.length])};
-E(()=>{const a=au.current;a.onplay=()=>{setP(true);if(eq.some(Boolean))chain();else fx.current?.c.resume()};a.onpause=()=>setP(false);a.ontimeupdate=()=>open&&setPos(a.currentTime);a.onloadedmetadata=()=>setDur(a.duration);a.onended=()=>rep?play(cur):step(1)});
+E(()=>{const a=au.current;a.onplay=()=>{setP(true);window.Capacitor?.Plugins?.DeviceMusic?.keep?.({on:true}).catch(()=>{});if(eq.some(Boolean))chain();else fx.current?.c.resume()};a.onpause=()=>{setP(false);if(!a.ended&&document.visibilityState==='visible')window.Capacitor?.Plugins?.DeviceMusic?.keep?.({on:false}).catch(()=>{})};a.ontimeupdate=()=>open&&setPos(a.currentTime);a.onloadedmetadata=()=>setDur(a.duration);a.onended=()=>rep?play(cur):step(1)});
 E(()=>{setTimeout(()=>setReady(true),900)},[]);
 const like=t=>setLikes(l=>l.includes(t.id)?l.filter(i=>i!==t.id):[...l,t.id]);
 const heart=t=>h('button',{'aria-label':'Favorite',className:'lg',onClick:stop(()=>like(t)),style:{fontSize:24,color:likes.includes(t.id)?'#ff375f':'#fff'}},I(HEART,!likes.includes(t.id)));
