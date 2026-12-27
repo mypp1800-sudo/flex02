@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Flex 02</title>
+<meta name="claude:search" content="Flex 02 is a dark music player app with home shelves, swipeable previews, a library and search. A mini player expands into a full player with queue and lyrics. It plays synthesized demo tracks.">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body,#r{height:100%}
+body{background:#000;color:#fff;font:14px Inter,-apple-system,system-ui,sans-serif;overflow:hidden}
+.app{position:relative;max-width:430px;height:100%;margin:auto;overflow:hidden;background:#000}
+button,input{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.page{position:absolute;inset:0;overflow-y:auto;padding:14px 16px 150px}
+h1{font-size:34px;letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.02em;margin:26px 0 12px}
+.m{color:#8e8e93;font-size:13px}.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0;text-align:left}
+.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.shelf{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}.card{flex:0 0 140px;text-align:left}
+.art{border-radius:12px;aspect-ratio:1;flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.glass{background:rgba(24,24,24,.72);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.08)}
+.mini{position:absolute;left:10px;right:10px;bottom:72px;height:62px;padding:8px;z-index:3}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;z-index:3}.tabs button{flex:1;color:#8e8e93;font-size:11px}.tabs b{display:block;font-size:20px}
+.over{position:absolute;inset:0;z-index:5}.full{position:absolute;inset:0;background:#000;overflow:hidden;display:flex;flex-direction:column;padding:8px 24px 20px}
+.amb{position:absolute;inset:0;pointer-events:none;opacity:.6}
+.ctl{display:flex;justify-content:space-around;align-items:center;margin-top:14px;font-size:30px;position:relative}
+.pill{border-radius:99px;padding:10px 18px;background:rgba(255,255,255,.12)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:75%;border-radius:24px 24px 0 0;padding:0 18px 24px;z-index:8;display:flex;flex-direction:column}
+.li{display:flex;width:100%;align-items:center;gap:12px;padding:10px 0;text-align:left;list-style:none}
+.sh{animation:s 1.1s infinite linear;background:linear-gradient(90deg,#121212,#242424,#121212);background-size:200% 100%}@keyframes s{to{background-position:-200% 0}}
+.snap{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory}.snap>section{height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;padding:50px 64px 140px 22px;position:relative}
+</style></head><body><div id="r"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
+<script>
+const h=React.createElement,{useState:S,useEffect:E,useRef:R}=React,{motion:M,AnimatePresence:AP,useMotionValue,useTransform,useDragControls,Reorder}=Motion;
+const spring={type:'spring',stiffness:320,damping:32};
+const T=[['Night Ferry','Mara Vell','#3a47d5','#00d2b8'],['Paper Suns','Oto Lane','#ff6a3d','#ffd03d'],['Low Tide Radio','Juniper Fold','#0f9b8e','#a8e063'],['Glass Orchard','Mara Vell','#c33764','#6a2c91'],['Slow Comet','Ivo Sarr','#1d6fd8','#b06ab3'],['Copper Rain','The Quiet Mile','#b5542f','#f2a65a'],['Neon Moss','Oto Lane','#11998e','#38ef7d'],['Afterimage','Sol Ardent','#e52d27','#ff9a8b']].map(([n,a,c,d],i)=>({id:i,n,a,c,d}));
+const art=(t,s)=>({width:s,background:`radial-gradient(circle at ${20+t.id*9}% 30%,${t.d},transparent 55%),conic-gradient(from ${t.id*47}deg,${t.c},#111,${t.d},${t.c})`});
+function wav(t){const r=8000,n=r*30,b=new DataView(new ArrayBuffer(44+n)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');[[16,16,4],[20,1,2],[22,1,2],[24,r,4],[28,r,4],[32,1,2],[34,8,2]].forEach(([o,v,l])=>l==4?b.setUint32(o,v,true):b.setUint16(o,v,true));w(36,'data');b.setUint32(40,n,true);
+const sc=[0,3,5,7,10,12];for(let i=0;i<n;i++){const k=Math.floor(i/(r*.3)),f=196*2**((sc[(k*(t.id+2)+t.id)%6]+t.id%5)/12),e=Math.exp(-(i%(r*.3))/900);b.setUint8(44+i,128+45*e*Math.sin(6.283*f*i/r)+14*Math.sin(3.1416*f*i/r))}
+return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('f2'+k))??d}catch{return d}};
+function useSaved(k,d){const[v,s]=S(()=>load(k,d));E(()=>{try{localStorage.setItem('f2'+k,JSON.stringify(v))}catch{}},[v]);return[v,s]}
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const stop=f=>e=>{e.stopPropagation();f()};
+
+function Sheet({close,title,children}){const c=useDragControls();return h(M.div,{className:'over',initial:'a',animate:'b',exit:'a',style:{zIndex:8}},
+h(M.div,{className:'over',onClick:close,style:{background:'#000a'},variants:{a:{opacity:0},b:{opacity:1}}}),
+h(M.div,{className:'sheet glass',variants:{a:{y:'100%'},b:{y:0}},transition:spring,drag:'y',dragControls:c,dragListener:false,dragConstraints:{top:0,bottom:0},dragElastic:{top:0,bottom:1},onDragEnd:(e,i)=>i.offset.y>90&&close()},
+h('div',{onPointerDown:e=>c.start(e),style:{padding:'10px 0 14px',touchAction:'none',cursor:'grab'}},h('div',{style:{width:36,height:5,borderRadius:9,background:'#666',margin:'0 auto 12px'}}),h('b',null,title)),
+h('div',{style:{overflowY:'auto'}},children)))}
+
+function App(){
+const[tab,setTab]=S('Home'),[cur,setCur]=S(()=>T[load('cur',0)]),[playing,setP]=S(false),[pos,setPos]=S(0),[dur,setDur]=S(30),[open,setOpen]=S(false),[view,setView]=S('art'),[sheet,setSheet]=S(null),[queue,setQ]=S(T),[shuffle,setSh]=S(false),[rep,setRep]=S(false),[seek,setSeek]=S(false),[ready,setReady]=S(false);
+const[likes,setLikes]=useSaved('likes',[]),[hist,setHist]=useSaved('hist',[]),[plays,setPlays]=useSaved('plays',{}),[lists,setLists]=useSaved('lists',[]),[downs,setDowns]=useSaved('downs',[]),[off,setOff]=useSaved('off',[]),[edit,setEdit]=S(false),[lofi,setLofi]=S(false),fx=R(null);
+const toggleLofi=()=>{try{if(!fx.current){const c=new AudioContext(),f=c.createBiquadFilter();c.createMediaElementSource(au.current).connect(f);f.connect(c.destination);fx.current={c,f}}fx.current.c.resume();fx.current.f.frequency.value=lofi?22000:700;setLofi(!lofi)}catch{}};
+const names=[...new Set(T.map(t=>t.a))],ALB=['Harbor Lights','First Light','Long Way Home','After Hours'];
+const showList=(title,list)=>setSheet({k:'list',title,list});
+const voice=()=>{const V=window.SpeechRecognition||window.webkitSpeechRecognition,no=()=>setSheet({k:'note',title:'Voice search',text:'Voice search is not available here.'});if(!V)return no();const r=new V();r.onresult=e=>setQs(e.results[0][0].transcript);r.onerror=no;r.start()};
+const au=R(null),urls=R({});if(!au.current)au.current=new Audio();
+const src=t=>urls.current[t.id]||(urls.current[t.id]=wav(t));
+const play=t=>{const a=au.current;a.src=src(t);a.play().catch(()=>setP(false));setCur(t);setPos(0);setHist(x=>[t.id,...x.filter(i=>i!==t.id)]);setPlays(p=>({...p,[t.id]:(p[t.id]||0)+1}));try{localStorage.setItem('f2cur',t.id)}catch{}};
+const toggle=()=>{const a=au.current;if(!a.src)play(cur);else a.paused?a.play():a.pause()};
+const step=d=>{const q=queue.length?queue:T;let i=q.findIndex(t=>t.id===cur.id)+d;if(shuffle)i=Math.floor(Math.random()*q.length);play(q[(i+q.length)%q.length])};
+E(()=>{const a=au.current;a.onplay=()=>setP(true);a.onpause=()=>setP(false);a.ontimeupdate=()=>setPos(a.currentTime);a.onloadedmetadata=()=>setDur(a.duration);a.onended=()=>rep?play(cur):step(1)});
+E(()=>{setTimeout(()=>setReady(true),900)},[]);
+const like=t=>setLikes(l=>l.includes(t.id)?l.filter(i=>i!==t.id):[...l,t.id]);
+const heart=t=>h('button',{'aria-label':'Favorite',onClick:stop(()=>like(t)),style:{fontSize:24,color:likes.includes(t.id)?'#ff375f':'#fff'}},likes.includes(t.id)?'♥':'♡');
+const btn=(label,icon,fn,st)=>h('button',{'aria-label':label,onClick:stop(fn),style:st},icon);
+const more=t=>btn('More','⋯',()=>setSheet({k:'more',t}),{fontSize:22});
+const row=(t,extra)=>h('div',{key:t.id,className:'li'},h('div',{className:'art',style:art(t,48)}),h('button',{className:'grow',onClick:()=>play(t)},h('div',{className:'t'},t.n),h('div',{className:'m'},t.a)),extra,more(t));
+const shelf=(title,list)=>h('div',{key:title},h('div',{className:'row'},h('h2',{className:'grow'},title),h('button',{className:'m',onClick:()=>setSheet({k:'list',title,list})},'See All')),
+h('div',{className:'shelf'},ready?list.map(t=>h('div',{key:t.id,className:'card'},h(M.button,{whileTap:{scale:.95},style:{textAlign:'left',width:140},onClick:()=>play(t)},h('div',{className:'art',style:art(t,140)}),h('div',{className:'t'},t.n),h('div',{className:'m'},t.a)),title==='Recently Played'&&more(t))):[1,2,3].map(i=>h('div',{key:i,className:'card'},h('div',{className:'art sh'}),h('div',{className:'sh',style:{height:12,margin:'8px 20px 8px 0'}})))));
+const shell={layoutId:'shell',transition:spring};
+
+const y=useMotionValue(0),sc=useTransform(y,[0,600],[1,.88]),rad=useTransform(y,[0,300],[0,36]),dim=useTransform(y,[0,600],[1,0]),dc=useDragControls();
+const openP=()=>{y.set(0);setView('art');setOpen(true)};
+const[q,setQs]=S(''),[idx,setIdx]=S(0),[mute,setMute]=S(false);au.current.muted=mute;
+const moods=['Chill','Commute','Energize','Feel good','Focus','Gaming','Party','Romance','Sad'];
+const[mood,setMood]=S(null);
+
+let page;
+if(tab==='Home'){const rec=hist.length?hist.map(i=>T[i]):T.slice(0,4);page=[h('h1',{key:'h'},'Home'),shelf('Recently Played',rec),shelf('Curated for you',T.slice(3)),h('h2',{key:'c'},'Trending community playlists'),h('div',{key:'g',className:'grid'},T.slice(0,6).map(t=>h('button',{key:t.id,className:'row',style:{background:'#181818',borderRadius:10,overflow:'hidden'},onClick:()=>play(t)},h('div',{className:'art',style:{...art(t,48),borderRadius:0}}),h('span',{className:'t grow'},t.n+' mix')))),shelf('Mixed for You',[...T].reverse()),shelf('Flex 02 Charts',[...T].sort((a,b)=>(plays[b.id]||0)-(plays[a.id]||0))),shelf('More of '+cur.a,T.filter(t=>t.a===cur.a))]}
+if(tab==='Library'){const top=Object.entries(plays).sort((a,b)=>b[1]-a[1]).slice(0,5);const groups={'Playlists':lists,'Artists':names,'Channels':names,'Favorite Songs':likes,'Downloads':downs,'Cached':Object.keys(urls.current).map(Number),'History':hist};
+page=[h('div',{key:'h',className:'row'},h('h1',{className:'grow'},'Library'),btn('New playlist','＋',()=>setLists(l=>[...l,{name:'Playlist '+(l.length+1),ids:[]}]),{fontSize:26}),btn('Edit Library','⋯',()=>setEdit(!edit),{fontSize:24}),btn('Profile','👤',()=>setSheet({k:'note',title:'Profile',text:`${Object.values(plays).reduce((a,b)=>a+b,0)} plays, ${likes.length} favorites, ${lists.length} playlists. Saved on this device.`}),{fontSize:20})),
+h('button',{key:'e',className:'m',onClick:()=>setEdit(!edit)},edit?'Done':'Edit Library'),
+...Object.entries(groups).filter(([n])=>edit||!off.includes(n)).map(([n,v])=>h('button',{key:n,className:'li',onClick:()=>edit?setOff(o=>o.includes(n)?o.filter(x=>x!==n):[...o,n]):n==='Artists'||n==='Channels'?setSheet({k:'names',title:n}):showList(n,n==='Playlists'?null:v.map(i=>T[i]))},edit&&h('span',null,off.includes(n)?'☐':'☑'),h('span',{className:'grow t'},n),h('span',{className:'m'},v.length+'  ›'))),
+h('h2',{key:'y'},'Your Listening Experience'),h('div',{key:'s',className:'grid'},[['Plays',Object.values(plays).reduce((a,b)=>a+b,0)],['Favorites',likes.length]].map(([n,v])=>h('div',{key:n,style:{background:'#121212',borderRadius:18,padding:16}},h('h1',null,v),h('div',{className:'m'},n)))),
+h('h2',{key:'o'},'Open your Replay'),top.length?top.map(([i,c],k)=>row(T[i],h('span',{className:'m'},`#${k+1}, ${c} plays`))):h('p',{key:'e',className:'m'},'Play a song to start your Replay.')]}
+if(tab==='Search'){const list=T.filter(t=>(t.n+t.a).toLowerCase().includes(q.toLowerCase())&&(mood===null||t.id%3===mood%3));
+page=[h('div',{key:'h',className:'row'},h('h1',{className:'grow'},'Search'),btn('Listen','Listen',voice,{background:'#222',borderRadius:99,padding:'8px 16px'})),h('div',{key:'i',className:'row pill',style:{margin:'14px 0'}},h('input',{className:'grow',value:q,placeholder:'Songs or artists',onChange:e=>setQs(e.target.value)}),btn('Voice search','🎙',voice),(q||mood!==null)&&btn('Clear','✕',()=>{setQs('');setMood(null)})),
+q||mood!==null?list.map(t=>row(t)):h('div',{key:'m',className:'grid'},moods.map((m,i)=>h(M.button,{key:m,whileTap:{scale:.95},onClick:()=>setMood(i),style:{height:90,borderRadius:16,textAlign:'left',padding:14,fontWeight:700,background:`linear-gradient(135deg,${T[i%8].c},${T[i%8].d})`}},m)))]}
+
+const bar=h('div',{key:'bar',style:{position:'relative',marginTop:14}},h(M.div,{animate:{height:seek?14:5},style:{borderRadius:9,background:'#ffffff30',overflow:'hidden'}},h('div',{style:{height:'100%',width:pos/dur*100+'%',background:'#fff'}})),
+h('input',{type:'range','aria-label':'Seek',min:0,max:dur,step:.1,value:pos,onPointerDown:()=>setSeek(true),onPointerUp:()=>setSeek(false),onPointerCancel:()=>setSeek(false),onChange:e=>{if(!au.current.src)au.current.src=src(cur);au.current.currentTime=+e.target.value;setPos(+e.target.value)},style:{position:'absolute',top:-10,left:0,width:'100%',height:28,opacity:0}}),
+h('div',{className:'row m',style:{justifyContent:'space-between',marginTop:6}},h('span',null,fmt(pos)),h('span',null,'-'+fmt(Math.max(0,dur-pos)))));
+const compact=view!=='art';
+const full=h('div',{className:'over',key:'full'},h(M.div,{style:{opacity:dim},className:'over'},h('div',{className:'over',style:{background:'#000'}})),
+h(M.div,{...shell,className:'full',drag:'y',dragControls:dc,dragListener:false,dragConstraints:{top:0,bottom:0},dragElastic:{top:0,bottom:1},onDragEnd:(e,i)=>(i.offset.y>130||i.velocity.y>600)&&setOpen(false),style:{y,scale:sc,borderRadius:rad}},
+h('div',{className:'amb',style:{background:`radial-gradient(circle at 20% 15%,${cur.c},transparent 60%),radial-gradient(circle at 85% 45%,${cur.d}99,transparent 55%)`}}),
+h('button',{'aria-label':'Close player',onClick:()=>setOpen(false),onPointerDown:e=>dc.start(e),style:{position:'relative',fontSize:26,touchAction:'none',padding:6}},'⌄'),
+h('div',{onPointerDown:e=>dc.start(e),style:{position:'relative',display:'flex',flexDirection:compact?'row':'column',alignItems:'center',gap:14,touchAction:'none',margin:compact?'4px 0':'auto 0'}},
+h(M.div,{layout:true,transition:spring,style:{width:compact?64:'min(100%,42vh)'}},h(M.div,{layoutId:'art',className:'art',animate:{scale:playing?1:.92,filter:playing?'brightness(1)':'brightness(.8)'},transition:spring,style:{...art(cur,'100%'),borderRadius:compact?10:20}})),
+compact&&h('div',{className:'grow'},h('div',{className:'t'},cur.n),h('div',{className:'m'},cur.a)),compact&&btn('Play or pause',playing?'❚❚':'▶',toggle,{fontSize:22})),
+view==='lyrics'&&h('div',{style:{flex:1,overflowY:'auto',position:'relative',fontSize:26,fontWeight:700,lineHeight:1.9,marginTop:16}},['Lights along the water','Counting every mile','Hold the signal longer','Stay here for a while','Morning finds us quiet','Carried by the tide'].map((l,i)=>h('div',{key:l,style:{opacity:Math.floor(pos/5)===i?1:.3}},l))),
+!compact&&h('div',{className:'row',style:{position:'relative'}},h('div',{className:'grow'},h('span',{className:'m',style:{border:'1px solid #fff3',borderRadius:6,padding:'1px 6px',fontSize:10}},'OPUS'),h('div',{className:'t',style:{fontSize:22,marginTop:6}},cur.n),h('div',{className:'m'},cur.a)),heart(cur),more(cur)),
+bar,h('div',{className:'ctl'},btn('Previous','⏮',()=>step(-1)),btn('Play or pause',playing?'❚❚':'▶',toggle,{fontSize:42,width:60}),btn('Next','⏭',()=>step(1))),
+h('div',{className:'ctl',style:{fontSize:13}},btn('Lyrics','Lyrics',()=>setView(view==='lyrics'?'art':'lyrics'),{opacity:view==='lyrics'?1:.6}),btn('Output','Output',()=>setSheet({k:'out'}),{opacity:.6}),btn('Queue','Queue',()=>setSheet({k:'queue'}),{opacity:.6}))));
+
+let body=null,title='';if(sheet){const{k,t}=sheet;
+if(k==='list'){title=sheet.title;body=sheet.list?sheet.list.map(t=>row(t)):lists.map((l,i)=>h('div',{key:i},h('div',{className:'row'},h('b',{className:'grow'},l.name),btn('Delete playlist','✕',()=>setLists(x=>x.filter((p,j)=>j!==i)))),l.ids.map(id=>row(T[id]))))}
+if(k==='more'){title=t.n;const act=(n,f,keep)=>h('button',{key:n,className:'li',onClick:()=>{f();keep||setSheet(null)}},n),note=(title,text)=>setSheet({k:'note',title,text});body=[act(likes.includes(t.id)?'Remove from favorites':'Add to favorites',()=>like(t)),act('Add to playlist',()=>setSheet({k:'pick',t}),true),act('Play next',()=>setQ(x=>{const r=x.filter(a=>a.id!==t.id);r.splice(r.findIndex(a=>a.id===cur.id)+1,0,t);return r})),act(downs.includes(t.id)?'Remove download':'Download',()=>{src(t);setDowns(d=>d.includes(t.id)?d.filter(i=>i!==t.id):[...d,t.id])}),act('Share',()=>navigator.clipboard?.writeText(t.n+' by '+t.a).catch(()=>{})),act('Go to Album',()=>showList(ALB[t.id%4],T.filter(a=>a.id%4===t.id%4)),true),act('Go to Artist',()=>showList(t.a,T.filter(a=>a.a===t.a)),true),act(lofi?'Lo-Fi Mode: on':'Lo-Fi Mode: off',toggleLofi,true),act('Info',()=>note('Info',`${t.n} by ${t.a}, from ${ALB[t.id%4]}. Synthesized 30-second demo.`),true),act('Listen Together',()=>note('Listen Together','Demo only: live syncing with friends needs a server, which this version does not have.'),true)]}
+if(k==='pick'){title='Add to playlist';body=[...lists.map((l,i)=>h('button',{key:i,className:'li',onClick:()=>{setLists(x=>x.map((p,j)=>j===i?{...p,ids:[...new Set([...p.ids,t.id])]}:p));setSheet(null)}},l.name)),h('button',{key:'new',className:'li',onClick:()=>{setLists(x=>[...x,{name:'Playlist '+(x.length+1),ids:[t.id]}]);setSheet(null)}},'＋ New playlist')]}
+if(k==='note'){title=sheet.title;body=h('p',{className:'m'},sheet.text)}
+if(k==='names'){title=sheet.title;body=names.map(a=>h('button',{key:a,className:'li',onClick:()=>showList(a,T.filter(t=>t.a===a))},a))}
+if(k==='out'){title='Output';body=h('div',{className:'li'},'✓ This device')}
+if(k==='queue'){title='Queue';body=[h('div',{key:'b',className:'row',style:{marginBottom:8}},[['Shuffle',shuffle,()=>setSh(!shuffle)],['Repeat',rep,()=>setRep(!rep)],['Clear',false,()=>setQ([cur])]].map(([n,on,f])=>h('button',{key:n,className:'pill',style:on?{background:'#fff',color:'#000'}:null,onClick:f},n))),
+h(Reorder.Group,{key:'g',axis:'y',values:queue,onReorder:setQ,style:{padding:0}},queue.map(t=>h(Reorder.Item,{key:t.id,value:t,className:'li',style:{touchAction:'none'}},h('span',{className:'m'},'☰'),h('button',{className:'grow t',onClick:()=>play(t),style:{color:t.id===cur.id?t.d:'#fff'}},t.n),btn('Remove','✕',()=>setQ(x=>x.filter(a=>a.id!==t.id))))))]}}
+
+const discover=h('div',{className:'over',style:{zIndex:1}},h(AP,null,h(M.div,{key:idx,className:'amb',initial:{opacity:0},animate:{opacity:.6},exit:{opacity:0},transition:{duration:.7},style:{background:`radial-gradient(circle at 30% 25%,${T[idx].c},transparent 65%),radial-gradient(circle at 80% 70%,${T[idx].d}80,transparent 55%)`}})),
+h('div',{className:'snap',onScroll:e=>{const i=Math.max(0,Math.min(7,Math.round(e.target.scrollTop/e.target.clientHeight)));if(i!==idx){setIdx(i);const a=au.current;a.src=src(T[i]);a.play().catch(()=>{});setCur(T[i])}}},T.map(t=>h('section',{key:t.id},h('div',{className:'art',style:{...art(t,'min(100%,40vh)'),borderRadius:24}}),h('h2',null,t.n),h('div',null,h('span',{className:'pill m'},t.a)),h('button',{onClick:()=>{play(t);openP()},style:{background:'#fff',color:'#000',borderRadius:99,padding:14,fontWeight:700,marginTop:18}},'Play full song'),
+h('div',{style:{position:'absolute',right:14,bottom:180,display:'flex',flexDirection:'column',gap:20,alignItems:'center'}},heart(t),btn('Add to playlist','＋',()=>setSheet({k:'pick',t}),{fontSize:26}),btn('Share','↗',()=>navigator.clipboard?.writeText(t.n+' by '+t.a).catch(()=>{}),{fontSize:22}),more(t))))),
+h('div',{className:'row',style:{position:'absolute',top:12,left:16,right:16}},btn('Back','‹',()=>setTab('Home'),{fontSize:30}),h('span',{className:'grow m'},'Previews picked from your listening'),btn('Mute',mute?'🔇':'🔊',()=>setMute(!mute))));
+
+return h(Motion.LayoutGroup,null,h('div',{className:'app'},tab==='Discover'?discover:h('main',{className:'page',key:tab},page),
+!open&&h(M.div,{...shell,className:'mini glass row',style:{borderRadius:18},onPanEnd:(e,i)=>i.offset.y<-30&&openP()},h(M.div,{layoutId:'art',className:'art',onClick:openP,style:{...art(cur,44),borderRadius:10}}),h('button',{className:'grow',onClick:openP,style:{touchAction:'none'}},h('div',{className:'t'},cur.n),h('div',{className:'m'},cur.a)),heart(cur),btn('Play or pause',playing?'❚❚':'▶',toggle,{width:36,fontSize:18}),btn('Next','⏭',()=>step(1),{fontSize:18})),
+h('nav',{className:'tabs glass'},[['Home','⌂'],['Discover','◎'],['Library','▤'],['Search','⌕']].map(([n,i])=>h('button',{key:n,onClick:()=>{if(n==='Discover')setIdx(0);setTab(n)},style:{color:tab===n?'#fff':undefined}},h(M.b,{animate:{scale:tab===n?[.9,1.08,1]:1}},i),n))),
+open&&full,h(AP,null,sheet&&h(Sheet,{key:'s',title,close:()=>setSheet(null)},body))))}
+ReactDOM.createRoot(document.getElementById('r')).render(h(App));
+</script></body></html>
