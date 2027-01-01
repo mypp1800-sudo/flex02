@@ -25,6 +25,42 @@ public class MusicPlugin extends Plugin {
         query(call);
     }
 
+    static MusicPlugin instance;
+
+    @Override
+    public void load() { instance = this; }
+
+    static void control(String action) {
+        if (instance == null) return;
+        JSObject o = new JSObject();
+        o.put("action", action);
+        instance.notifyListeners("control", o);
+    }
+
+    @PluginMethod
+    public void keep(PluginCall call) {
+        Intent i = new Intent(getContext(), MusicService.class);
+        i.putExtra("title", call.getString("title", "Flex 02"));
+        i.putExtra("artist", call.getString("artist", ""));
+        i.putExtra("path", call.getString("path", ""));
+        i.putExtra("playing", call.getBoolean("playing", false));
+        try {
+            ContextCompat.startForegroundService(getContext(), i);
+        } catch (Exception e) {
+            android.util.Log.w("Flex02", e);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void scan(PluginCall call) {
+        if (getPermissionState(alias()) != PermissionState.GRANTED) {
+            requestPermissionForAlias(alias(), call, "done");
+            return;
+        }
+        query(call);
+    }
+
     @PluginMethod
     public void keep(PluginCall call) {
         android.content.Intent i = new android.content.Intent(getContext(), MusicService.class);
