@@ -1,9 +1,11 @@
 package com.example.flex02;
 
 import android.Manifest;
+import android.content.Intent;
 import android.database.Cursor;
 import android.os.Build;
 import android.provider.MediaStore;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
@@ -50,28 +52,6 @@ public class MusicPlugin extends Plugin {
             android.util.Log.w("Flex02", e);
         }
         call.resolve();
-    }
-
-    @PluginMethod
-    public void scan(PluginCall call) {
-        if (getPermissionState(alias()) != PermissionState.GRANTED) {
-            requestPermissionForAlias(alias(), call, "done");
-            return;
-        }
-        query(call);
-    }
-
-    @PluginMethod
-    public void keep(PluginCall call) {
-        android.content.Intent i = new android.content.Intent(getContext(), MusicService.class);
-        try {
-            if (!call.getBoolean("on", false)) getContext().stopService(i);
-            else if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
-            else getContext().startService(i);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(e.getMessage());
-        }
     }
 
     @PermissionCallback
